@@ -69,7 +69,7 @@ lemma matching_transversal (h : Good G) (c d : Fin 3 → V)
     intro i
     by_cases hi : G.Adj w (c i)
     · simpa [f, hi] using (fun he : G.Adj w (d i) => h.tri hi he (hmatch i))
-    · simpa [f, hi] using hi
+    · simp [f, hi]
   have hind : ∀ i j, ¬ G.Adj (f i) (f j) := by
     intro i j
     by_cases e : i = j
@@ -77,7 +77,7 @@ lemma matching_transversal (h : Good G) (c d : Fin 3 → V)
       exact G.irrefl
     by_cases hi : G.Adj w (c i) <;> by_cases hj : G.Adj w (c j)
     · simpa [f, hi, hj] using hdd i j
-    · simpa [f, hi, hj] using (fun he : G.Adj (d i) (c j) => hcross j i e.symm he.symm)
+    · simpa [f, hi, hj] using (fun he : G.Adj (d i) (c j) => hcross j i (fun hji => e hji.symm) he.symm)
     · simpa [f, hi, hj] using hcross i j e
     · simpa [f, hi, hj] using hcc i j
   refine ⟨univ.image f, ?_, ?_, ?_, ?_⟩
