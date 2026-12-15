@@ -178,4 +178,313 @@ lemma joint_capacity {W : Type*} (L : Finset W) (p q : W → ℕ)
 #print axioms block_singleton_capacity
 #print axioms joint_capacity
 
+
+/-! ### X1 and X2: graph-level partition and capacity integration -/
+
+/-- Restriction of the red graph to the remainder, with all vertices outside
+the remainder isolated. This keeps the vertex type unchanged. -/
+def xRestricted (G : SimpleGraph V) (L : Finset V) : SimpleGraph V where
+  Adj a b := G.Adj a b ∧ a ∈ L ∧ b ∈ L
+  symm := ⟨fun _ _ h => ⟨h.1.symm, h.2.2, h.2.1⟩⟩
+  loopless := ⟨fun a h => G.irrefl h.1⟩
+
+noncomputable def xEdgeCount (G : SimpleGraph V) (L : Finset V) : ℕ := by
+  classical
+  exact (xRestricted G L).edgeFinset.card
+
+/-- Apply the graph handshaking lemma to the actual seven-vertex remainder. -/
+lemma x_handshake (L : Finset V) :
+    (∑ s ∈ L, (blockLabel G L s).card) = 2 * xEdgeCount G L := by
+  classical
+  let H := xRestricted G L
+  have hdeg : ∀ s : V, H.degree s = (if s ∈ L then (blockLabel G L s).card else 0) := by
+    intro s
+    have heq : H.neighborFinset s = if s ∈ L then blockLabel G L s else ∅ := by
+      ext t
+      by_cases hs : s ∈ L <;>
+        simp [H, xRestricted, blockLabel, mem_neighborFinset, hs, and_comm]
+    change (H.neighborFinset s).card = _
+    rw [heq]
+    by_cases hs : s ∈ L <;> simp [hs]
+  have hs := H.sum_degrees_eq_twice_card_edges
+  rw [sum_congr rfl (fun s _ => hdeg s), ← sum_filter] at hs
+  have hf : (univ : Finset V).filter (fun s => s ∈ L) = L := by ext s; simp
+  rw [hf] at hs
+  exact hs
+
+/-- A remainder vertex must have a red neighbour in either opposing black
+four-clique, since otherwise that clique together with it and the opposite
+root would give six mutually non-adjacent vertices. -/
+lemma x_label_positive (h : Good G) (B : Finset V) (s z : V)
+    (hB : B.card = 4) (hBI : ∀ a ∈ B, ∀ b ∈ B, ¬ G.Adj a b)
+    (hsB : s ∉ B) (hzB : z ∉ B) (hsz : s ≠ z)
+    (hzblack : ∀ b ∈ B, ¬ G.Adj z b) (hszblack : ¬ G.Adj s z) :
+    1 ≤ (blockLabel G B s).card := by
+  classical
+  by_contra hlt
+  have he : blockLabel G B s = ∅ := card_eq_zero.1 (by omega)
+  have hsblack : ∀ b ∈ B, ¬ G.Adj s b := by
+    intro b hb hab
+    have hm : b ∈ blockLabel G B s := mem_filter.2 ⟨hb, hab⟩
+    rw [he] at hm
+    exact notMem_empty b hm
+  have hsn : s ∉ insert z B := by simp [hsz, hsB]
+  have hsi : ∀ b ∈ insert z B, ¬ G.Adj s b := by
+    intro b hb
+    rcases mem_insert.1 hb with rfl | hb
+    · exact hszblack
+    · exact hsblack b hb
+  have hc := h.ind _ (indep_insert (indep_insert hBI hzblack) hsi)
+  rw [card_insert_of_notMem hsn, card_insert_of_notMem hzB, hB] at hc
+  omega
+
+/-- The concrete X1 root and X2 numerical conclusions needed by X3–X4.
+All fields are derived below from the common prerequisites; none are axioms. -/
+structure XConfiguration (G : SimpleGraph V) [DecidableRel G.Adj] where
+  u : V
+  z : V
+  v : V
+  P : Finset V
+  T : Finset V
+  L : Finset V
+  Pcard : P.card = 4
+  Tcard : T.card = 4
+  Lcard : L.card = 7
+  Pind : ∀ a ∈ P, ∀ b ∈ P, ¬ G.Adj a b
+  Tind : ∀ a ∈ T, ∀ b ∈ T, ¬ G.Adj a b
+  PT : Disjoint P T
+  LP : Disjoint L P
+  LT : Disjoint L T
+  zP : ∀ b ∈ P, ¬ G.Adj z b
+  uT : ∀ b ∈ T, ¬ G.Adj u b
+  uL : ∀ b ∈ L, ¬ G.Adj u b
+  zL : ∀ b ∈ L, ¬ G.Adj z b
+  uLnot : u ∉ L
+  zLnot : z ∉ L
+  vLnot : v ∉ L
+  zPnot : z ∉ P
+  uTnot : u ∉ T
+  uz : u ≠ z
+  uzblack : ¬ G.Adj u z
+  noFour : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3
+  pPos : ∀ s ∈ L, 1 ≤ (blockLabel G P s).card
+  tPos : ∀ s ∈ L, 1 ≤ (blockLabel G T s).card
+  budget : ∀ s ∈ L, (blockLabel G P s).card + (blockLabel G T s).card +
+    (blockLabel G L s).card + (if G.Adj s v then 1 else 0) = 5
+  vThree : (blockLabel G L v).card = 3
+  cap : ∑ s ∈ L, singletonCount (blockLabel G P s).card (blockLabel G T s).card ≤ 8
+  sparse : xEdgeCount G L ≤ 6
+
+/-- X1 and X2, starting with a codegree-one black edge and deriving the
+actual six-edge upper bound. No use of the matching route. -/
+theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
+    Nonempty (XConfiguration G) := by
+  classical
+  obtain ⟨z, hzu, huzB, hcode⟩ := exists_unique_common h hV u
+  obtain ⟨v, hv⟩ := card_eq_one.1 hcode
+  have hvN : v ∈ G.neighborFinset u ∩ G.neighborFinset z := by rw [hv]; simp
+  obtain ⟨huv, hzv⟩ := mem_inter.1 hvN
+  rw [mem_neighborFinset] at huv hzv
+  have huvne : u ≠ v := by intro e; subst v; exact G.irrefl huv
+  have hzvne : z ≠ v := by intro e; subst v; exact G.irrefl hzv
+  let P := (G.neighborFinset u).erase v
+  let T := (G.neighborFinset z).erase v
+  have hP : P.card = 4 := by
+    dsimp [P]
+    rw [card_erase_of_mem ((mem_neighborFinset _ _ _).2 huv), deg_eq h hV u]
+  have hT : T.card = 4 := by
+    dsimp [T]
+    rw [card_erase_of_mem ((mem_neighborFinset _ _ _).2 hzv), deg_eq h hV z]
+  have hPm : ∀ x ∈ P, x ≠ v ∧ G.Adj u x := by
+    intro x hx
+    exact ⟨(mem_erase.1 hx).1, (mem_neighborFinset _ _ _).1 (mem_erase.1 hx).2⟩
+  have hTm : ∀ x ∈ T, x ≠ v ∧ G.Adj z x := by
+    intro x hx
+    exact ⟨(mem_erase.1 hx).1, (mem_neighborFinset _ _ _).1 (mem_erase.1 hx).2⟩
+  have hPI : ∀ x ∈ P, ∀ y ∈ P, ¬ G.Adj x y :=
+    fun x hx y hy => h.tri (hPm x hx).2 (hPm y hy).2
+  have hTI : ∀ x ∈ T, ∀ y ∈ T, ¬ G.Adj x y :=
+    fun x hx y hy => h.tri (hTm x hx).2 (hTm y hy).2
+  have hzP : ∀ x ∈ P, ¬ G.Adj z x := by
+    intro x hx he
+    have hm : x ∈ G.neighborFinset u ∩ G.neighborFinset z :=
+      mem_inter.2 ⟨(mem_neighborFinset _ _ _).2 (hPm x hx).2, (mem_neighborFinset _ _ _).2 he⟩
+    rw [hv, mem_singleton] at hm
+    exact (hPm x hx).1 hm
+  have huT : ∀ x ∈ T, ¬ G.Adj u x := by
+    intro x hx he
+    have hm : x ∈ G.neighborFinset u ∩ G.neighborFinset z :=
+      mem_inter.2 ⟨(mem_neighborFinset _ _ _).2 he, (mem_neighborFinset _ _ _).2 (hTm x hx).2⟩
+    rw [hv, mem_singleton] at hm
+    exact (hTm x hx).1 hm
+  have hPT : Disjoint P T := Finset.disjoint_left.2 (fun hx hy => hzP _ hx (hTm _ hy).2)
+  have huP : u ∉ P := fun hx => G.irrefl (hPm u hx).2
+  have hzT : z ∉ T := fun hx => G.irrefl (hTm z hx).2
+  have huTn : u ∉ T := fun hx => huzB (hTm u hx).2.symm
+  have hzPn : z ∉ P := fun hx => huzB (hPm z hx).2
+  have hvP : v ∉ P := fun hx => (hPm v hx).1 rfl
+  have hvT : v ∉ T := fun hx => (hTm v hx).1 rfl
+  have hvK : v ∉ P ∪ T := by simp [hvP, hvT]
+  have hzK : z ∉ insert v (P ∪ T) := by simp [hzvne, hzPn, hzT]
+  have huK : u ∉ insert z (insert v (P ∪ T)) := by simp [Ne.symm hzu, huvne, huP, huTn]
+  let K := insert u (insert z (insert v (P ∪ T)))
+  have hK : K.card = 11 := by
+    dsimp [K]
+    rw [card_insert_of_notMem huK, card_insert_of_notMem hzK, card_insert_of_notMem hvK,
+      card_union_of_disjoint hPT, hP, hT]
+  let L := (univ : Finset V) \ K
+  have hL : L.card = 7 := by
+    have hc := card_sdiff_add_card_eq_card (show K ⊆ (univ : Finset V) from subset_univ _)
+    rw [card_univ, hV, hK] at hc
+    change L.card + 11 = 18 at hc
+    omega
+  have hsep : ∀ s ∈ L, s ≠ u ∧ s ≠ z ∧ s ≠ v ∧ s ∉ P ∧ s ∉ T := by
+    intro s hs
+    have hn : s ∉ K := (mem_sdiff.1 hs).2
+    simpa [K, mem_insert, mem_union, not_or] using hn
+  have hCover : ∀ x : V, x = u ∨ x = z ∨ x = v ∨ x ∈ P ∨ x ∈ T ∨ x ∈ L := by
+    intro x
+    by_cases hx : x ∈ K
+    · have he : x = u ∨ x = z ∨ x = v ∨ x ∈ P ∨ x ∈ T := by simpa [K, mem_union] using hx
+      tauto
+    · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (mem_sdiff.2 ⟨mem_univ _, hx⟩)))))
+  have huL : ∀ s ∈ L, ¬ G.Adj u s := by
+    intro s hs he
+    exact (hsep s hs).2.2.2.1 (mem_erase.2 ⟨(hsep s hs).2.2.1, (mem_neighborFinset _ _ _).2 he⟩)
+  have hzL : ∀ s ∈ L, ¬ G.Adj z s := by
+    intro s hs he
+    exact (hsep s hs).2.2.2.2 (mem_erase.2 ⟨(hsep s hs).2.2.1, (mem_neighborFinset _ _ _).2 he⟩)
+  have huLn : u ∉ L := fun hx => (hsep u hx).1 rfl
+  have hzLn : z ∉ L := fun hx => (hsep z hx).2.1 rfl
+  have hvLn : v ∉ L := fun hx => (hsep v hx).2.2.1 rfl
+  have hLP : Disjoint L P := Finset.disjoint_left.2 (fun hx => (hsep _ hx).2.2.2.1)
+  have hLT : Disjoint L T := Finset.disjoint_left.2 (fun hx => (hsep _ hx).2.2.2.2)
+  have hNo4 : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3 := by
+    intro I hIL hII
+    have hzi : z ∉ I := fun hx => hzLn (hIL hx)
+    have hui : u ∉ I := fun hx => huLn (hIL hx)
+    have hu' : u ∉ insert z I := by simp [Ne.symm hzu, hui]
+    have huI : ∀ a ∈ insert z I, ¬ G.Adj u a := by
+      intro a ha
+      rcases mem_insert.1 ha with rfl | ha
+      · exact huzB
+      · exact huL a (hIL ha)
+    have hc := h.ind _ (indep_insert (indep_insert hII (fun a ha => hzL a (hIL ha))) huI)
+    rw [card_insert_of_notMem hu', card_insert_of_notMem hzi] at hc
+    omega
+  have hp : ∀ s ∈ L, 1 ≤ (blockLabel G P s).card := by
+    intro s hs
+    exact x_label_positive h P s z hP hPI ((hsep s hs).2.2.2.1) hzPn
+      (hsep s hs).2.1 hzP (fun he => hzL s hs he.symm)
+  have ht : ∀ s ∈ L, 1 ≤ (blockLabel G T s).card := by
+    intro s hs
+    exact x_label_positive h T s u hT hTI ((hsep s hs).2.2.2.2) huTn
+      (hsep s hs).1 huT (fun he => huL s hs he.symm)
+  have hvPn : ∀ s ∈ P, ¬ G.Adj v s := fun s hs => h.tri huv (hPm s hs).2
+  have hvTn : ∀ s ∈ T, ¬ G.Adj v s := fun s hs => h.tri hzv (hTm s hs).2
+  have hvN' : G.neighborFinset v = insert u (insert z (blockLabel G L v)) := by
+    ext a
+    rw [mem_neighborFinset, mem_insert, mem_insert]
+    constructor
+    · intro ha
+      rcases hCover a with rfl | rfl | rfl | haP | haT | haL
+      · exact Or.inl rfl
+      · exact Or.inr (Or.inl rfl)
+      · exact (G.irrefl ha).elim
+      · exact (hvPn a haP ha).elim
+      · exact (hvTn a haT ha).elim
+      · exact Or.inr (Or.inr (mem_filter.2 ⟨haL, ha⟩))
+    · rintro (rfl | rfl | ha)
+      · exact huv.symm
+      · exact hzv.symm
+      · exact (mem_filter.1 ha).2
+  have hzNot : z ∉ blockLabel G L v := fun hx => hzLn (mem_filter.1 hx).1
+  have huNot : u ∉ insert z (blockLabel G L v) := by
+    simp only [mem_insert, not_or]
+    exact ⟨Ne.symm hzu, fun hx => huLn (mem_filter.1 hx).1⟩
+  have hvThree : (blockLabel G L v).card = 3 := by
+    have hd := deg_eq h hV v
+    rw [hvN', card_insert_of_notMem huNot, card_insert_of_notMem hzNot] at hd
+    omega
+  have hbudget : ∀ s ∈ L, (blockLabel G P s).card + (blockLabel G T s).card +
+      (blockLabel G L s).card + (if G.Adj s v then 1 else 0) = 5 := by
+    intro s hs
+    let A := blockLabel G P s
+    let B := blockLabel G T s
+    let C := blockLabel G L s
+    let D : Finset V := if G.Adj s v then {v} else ∅
+    have hAs : A ⊆ P := filter_subset _ _
+    have hBs : B ⊆ T := filter_subset _ _
+    have hCs : C ⊆ L := filter_subset _ _
+    have hAB : Disjoint A B := Finset.disjoint_left.2 (fun ha hb =>
+      (Finset.disjoint_left.1 hPT) (hAs ha) (hBs hb))
+    have hABC : Disjoint (A ∪ B) C := by
+      rw [Finset.disjoint_left]
+      intro a ha hc
+      rcases mem_union.1 ha with ha | hb
+      · exact (Finset.disjoint_left.1 hLP) (hCs hc) (hAs ha)
+      · exact (Finset.disjoint_left.1 hLT) (hCs hc) (hBs hb)
+    have hvABC : v ∉ (A ∪ B) ∪ C := by
+      simp only [mem_union, not_or]
+      exact ⟨⟨fun hv => hvP (hAs hv), fun hv => hvT (hBs hv)⟩, fun hv => hvLn (hCs hv)⟩
+    have hABCD : Disjoint ((A ∪ B) ∪ C) D := by
+      by_cases he : G.Adj s v
+      · rw [Finset.disjoint_left]
+        intro a ha hd
+        have e : a = v := by simpa [D, he] using hd
+        exact hvABC (e ▸ ha)
+      · simp [D, he]
+    have hD : D.card = if G.Adj s v then 1 else 0 := by
+      by_cases he : G.Adj s v <;> simp [D, he]
+    have hN : G.neighborFinset s = ((A ∪ B) ∪ C) ∪ D := by
+      ext a
+      rw [mem_neighborFinset]
+      simp only [mem_union, A, B, C, blockLabel, mem_filter]
+      constructor
+      · intro ha
+        rcases hCover a with rfl | rfl | rfl | haP | haT | haL
+        · exact (huL s hs ha.symm).elim
+        · exact (hzL s hs ha.symm).elim
+        · exact Or.inr (by simp [D, ha])
+        · exact Or.inl (Or.inl (Or.inl ⟨haP, ha⟩))
+        · exact Or.inl (Or.inl (Or.inr ⟨haT, ha⟩))
+        · exact Or.inl (Or.inr ⟨haL, ha⟩)
+      · rintro (((ha | hb) | hc) | hd)
+        · exact ha.2
+        · exact hb.2
+        · exact hc.2
+        · by_cases he : G.Adj s v
+          · have e : a = v := by simpa [D, he] using hd
+            simpa [e] using he
+          · simp [D, he] at hd
+    have hd := deg_eq h hV s
+    rw [hN, card_union_of_disjoint hABCD, card_union_of_disjoint hABC,
+      card_union_of_disjoint hAB, hD] at hd
+    exact hd
+  have hcapP := block_singleton_capacity h P L hP hPI hLP z hzPn hzLn
+    hzP (fun s hs he => hzL s hs he.symm)
+  have hcapT := block_singleton_capacity h T L hT hTI hLT u huTn huLn
+    huT (fun s hs he => huL s hs he.symm)
+  have hcap := joint_capacity L (fun s => (blockLabel G P s).card)
+    (fun s => (blockLabel G T s).card) hcapP hcapT
+  have hroot : (∑ s ∈ L, (if G.Adj s v then 1 else 0 : ℕ)) = 3 := by
+    have he : L.filter (fun s => G.Adj s v) = blockLabel G L v := by
+      ext s
+      simp only [blockLabel, mem_filter]
+      exact ⟨fun hh => ⟨hh.1, hh.2.symm⟩, fun hh => ⟨hh.1, hh.2.symm⟩⟩
+    rw [← sum_filter, sum_const, smul_eq_mul, mul_one, he, hvThree]
+  have hsparse := remainder_edges_le_six L hL (fun s => (blockLabel G P s).card)
+    (fun s => (blockLabel G T s).card) (fun s => (blockLabel G L s).card)
+    (fun s => if G.Adj s v then 1 else 0) (xEdgeCount G L)
+    hp ht hbudget hcap hroot (x_handshake (G := G) L)
+  exact ⟨{ u := u, z := z, v := v, P := P, T := T, L := L,
+    Pcard := hP, Tcard := hT, Lcard := hL, Pind := hPI, Tind := hTI,
+    PT := hPT, LP := hLP, LT := hLT, zP := hzP, uT := huT, uL := huL, zL := hzL,
+    uLnot := huLn, zLnot := hzLn, vLnot := hvLn, zPnot := hzPn, uTnot := huTn,
+    uz := Ne.symm hzu, uzblack := huzB, noFour := hNo4, pPos := hp, tPos := ht,
+    budget := hbudget, vThree := hvThree, cap := hcap, sparse := hsparse }⟩
+
+#print axioms x_handshake
+#print axioms exists_x_configuration
+
 end R36Paper
