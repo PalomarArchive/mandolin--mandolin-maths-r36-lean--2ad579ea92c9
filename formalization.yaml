@@ -60,7 +60,7 @@ fidelity:
 review:
   status: "self-assessed"
   reviewers: ["none"]
-  notes: "The original project passed its Lean build and 231-declaration axiom audit at 2e2554d on 2026-12-15. The Palomar adapter is a separate candidate pending new build and Comparator verification. No external acceptance is claimed."
+  notes: "The original project passed its Lean build and 231-declaration axiom audit at 2e2554d on 2026-12-15. The Palomar adapter is a separate candidate pending new build and Comparator verification; it vendors three MIT-licensed upstream modules with module-header/visibility changes, without importing the upstream R(3,6) completion. No external acceptance is claimed."
 alignment:
   namespace: "R36Paper.Palomar"
   statements:
