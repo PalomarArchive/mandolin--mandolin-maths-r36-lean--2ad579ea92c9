@@ -201,8 +201,9 @@ lemma x_handshake (L : Finset V) :
     intro s
     have heq : H.neighborFinset s = if s ∈ L then blockLabel G L s else ∅ := by
       ext t
+      rw [mem_neighborFinset]
       by_cases hs : s ∈ L <;>
-        simp [H, xRestricted, blockLabel, mem_neighborFinset, hs, and_comm]
+        simp [H, xRestricted, blockLabel, hs, and_comm]
     change (H.neighborFinset s).card = _
     rw [heq]
     by_cases hs : s ∈ L <;> simp [hs]
@@ -317,7 +318,10 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
       mem_inter.2 ⟨(mem_neighborFinset _ _ _).2 he, (mem_neighborFinset _ _ _).2 (hTm x hx).2⟩
     rw [hv, mem_singleton] at hm
     exact (hTm x hx).1 hm
-  have hPT : Disjoint P T := Finset.disjoint_left.2 (fun hx hy => hzP _ hx (hTm _ hy).2)
+  have hPT : Disjoint P T := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    exact hzP x hx (hTm x hy).2
   have huP : u ∉ P := fun hx => G.irrefl (hPm u hx).2
   have hzT : z ∉ T := fun hx => G.irrefl (hTm z hx).2
   have huTn : u ∉ T := fun hx => huzB (hTm u hx).2.symm
@@ -357,8 +361,14 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
   have huLn : u ∉ L := fun hx => (hsep u hx).1 rfl
   have hzLn : z ∉ L := fun hx => (hsep z hx).2.1 rfl
   have hvLn : v ∉ L := fun hx => (hsep v hx).2.2.1 rfl
-  have hLP : Disjoint L P := Finset.disjoint_left.2 (fun hx => (hsep _ hx).2.2.2.1)
-  have hLT : Disjoint L T := Finset.disjoint_left.2 (fun hx => (hsep _ hx).2.2.2.2)
+  have hLP : Disjoint L P := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    exact (hsep x hx).2.2.2.1 hy
+  have hLT : Disjoint L T := by
+    rw [Finset.disjoint_left]
+    intro x hx hy
+    exact (hsep x hx).2.2.2.2 hy
   have hNo4 : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3 := by
     intro I hIL hII
     have hzi : z ∉ I := fun hx => hzLn (hIL hx)
@@ -416,8 +426,10 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
     have hAs : A ⊆ P := filter_subset _ _
     have hBs : B ⊆ T := filter_subset _ _
     have hCs : C ⊆ L := filter_subset _ _
-    have hAB : Disjoint A B := Finset.disjoint_left.2 (fun ha hb =>
-      (Finset.disjoint_left.1 hPT) (hAs ha) (hBs hb))
+    have hAB : Disjoint A B := by
+      rw [Finset.disjoint_left]
+      intro a ha hb
+      exact (Finset.disjoint_left.1 hPT) (hAs ha) (hBs hb)
     have hABC : Disjoint (A ∪ B) C := by
       rw [Finset.disjoint_left]
       intro a ha hc
@@ -477,12 +489,9 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
     (fun s => (blockLabel G T s).card) (fun s => (blockLabel G L s).card)
     (fun s => if G.Adj s v then 1 else 0) (xEdgeCount G L)
     hp ht hbudget hcap hroot (x_handshake (G := G) L)
-  exact ⟨{ u := u, z := z, v := v, P := P, T := T, L := L,
-    Pcard := hP, Tcard := hT, Lcard := hL, Pind := hPI, Tind := hTI,
-    PT := hPT, LP := hLP, LT := hLT, zP := hzP, uT := huT, uL := huL, zL := hzL,
-    uLnot := huLn, zLnot := hzLn, vLnot := hvLn, zPnot := hzPn, uTnot := huTn,
-    uz := Ne.symm hzu, uzblack := huzB, noFour := hNo4, pPos := hp, tPos := ht,
-    budget := hbudget, vThree := hvThree, cap := hcap, sparse := hsparse }⟩
+  exact ⟨⟨u, z, v, P, T, L, hP, hT, hL, hPI, hTI, hPT, hLP, hLT,
+    hzP, huT, huL, hzL, huLn, hzLn, hvLn, hzPn, huTn, Ne.symm hzu,
+    huzB, hNo4, hp, ht, hbudget, hvThree, hcap, hsparse⟩⟩
 
 #print axioms x_handshake
 #print axioms exists_x_configuration
