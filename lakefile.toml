@@ -1,9 +1,17 @@
 name = "r36-paper"
 version = "0.1.0"
-defaultTargets = ["R36Paper"]
+defaultTargets = ["R36Paper", "Solution"]
 
 [[lean_lib]]
 name = "R36Paper"
+
+[[lean_lib]]
+name = "Challenge"
+roots = ["Challenge"]
+
+[[lean_lib]]
+name = "Solution"
+roots = ["Solution"]
 
 [[require]]
 name = "small-ramsey-lean"

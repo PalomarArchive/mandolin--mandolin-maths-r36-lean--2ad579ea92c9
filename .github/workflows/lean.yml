@@ -30,3 +30,10 @@ jobs:
           use-mathlib-cache: "true"
           axiom-audit: "true"
           axiom-audit-root: R36Paper
+
+      - name: Build independently stated Challenge
+        run: lake build Challenge
+      - name: Install Comparator sandbox
+        run: sudo apt-get update && sudo apt-get install -y bubblewrap
+      - name: Compare all route-specific declarations and check independent kernels
+        run: bash scripts/verify-comparator.sh

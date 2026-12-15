@@ -1,4 +1,8 @@
-import R36Paper.Common
+module
+
+public import R36Paper.Common
+
+@[expose] public section
 
 open SimpleGraph Finset
 namespace R36Paper

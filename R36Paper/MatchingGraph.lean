@@ -1,4 +1,8 @@
-import R36Paper.Matching
+module
+
+public import R36Paper.Matching
+
+@[expose] public section
 
 open SimpleGraph Finset
 namespace R36Paper

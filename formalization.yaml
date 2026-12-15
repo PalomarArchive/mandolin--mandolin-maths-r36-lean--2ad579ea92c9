@@ -1,0 +1,107 @@
+version: "v0.4"
+project:
+  name: "Two Short Proofs of the Upper Bound R(3,6) ≤ 18: Red-Edge Matching and X-Line Capacity"
+  description: >-
+    Two structurally different proofs of the classical upper bound. The first forces
+    three disjoint red matching edges between independent four-sets and completes
+    an independent six-set. The second uses singleton-target capacity, a sparse
+    seven-vertex structure, and a nine-vertex auxiliary lift. This is not a first
+    determination or first formalization of the numerical value.
+  authors: ["Wang Mite"]
+  responsible_maintainers: ["Wang Mite"]
+  license: "Apache-2.0"
+classification:
+  arxiv: ["math.CO", "math.LO"]
+  msc2020: ["05C55", "05D10", "03B35"]
+sources:
+  - title: "Two Short Proofs of the Upper Bound R(3,6) ≤ 18: Red-Edge Matching and X-Line Capacity"
+    authors: ["Wang Mite"]
+    id: "https://hexagonmath.org/2612.02300v1"
+    type: "paper"
+    location: "https://mandolin.github.io/mandolin-maths-base/ramsey/r36/two-short-proofs.html"
+    relationship: "formalizes"
+    note: "Author manuscript v1.1, sections 2–4; upper bound only."
+  - title: "Small Ramsey numbers in Lean"
+    authors: ["Mayank Kejriwal"]
+    id: "https://arxiv.org/abs/2612.04412v2"
+    type: "paper"
+    location: "https://github.com/mayankkejriwal/small-ramsey-lean/blob/8b95565298eb8dc503310ae7ba4ee92bc1373f85/SmallRamsey/RamseyR36.lean"
+    relationship: "background"
+    note: "Shared preliminary reductions adapted with attribution; the upstream completed R(3,6) theorem is not imported. MIT notice retained."
+  - title: "On the Ramsey number R(3,6)"
+    authors: ["D. Cariolaro"]
+    location: "https://ajc.maths.uq.edu.au/pdf/37/ajc_v37_p301.pdf"
+    type: "paper"
+    relationship: "background"
+    note: "Earlier proof and context, as cited in the manuscript."
+related_formalizations:
+  - id: "https://github.com/mandolin/mandolin-maths-r36-lean/commit/2e2554d2f285335387be1a3badf8ea6e79aa0936"
+    relationship: "adapts"
+    note: "Original verified route development; CI run 49524109965."
+status:
+  scope: "Two complete upper-bound routes and named intermediate claims; known lower-bound witness not formalized here."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+automation:
+  methods:
+    - method: "agent"
+      models: ["ChatGPT (GPT-6.2)"]
+      framework: "Human-directed research and AI-assisted Lean formalization"
+      tool_setup: "Iterative derivation, Lean implementation, GitHub CI and registry adapters."
+      cost:
+        wall_time: "not tracked"
+        spend_usd: "not tracked"
+        hardware: "not tracked"
+  spend_usd: "not tracked"
+  notes: "The X-line route originated in independent pen-and-paper work by the author. ChatGPT assisted in iterative simplification of the matching route, manuscript preparation and Lean formalization. The author has checked and understood the manuscript as declared on Hexagon; this is not a claim of line-by-line manual review of Lean code. AI systems are not authors."
+fidelity:
+  divergences: "Common five-regularity reduction is an attributed equivalent upstream argument, rather than a literal transcription. X3 uses a degree-one analytic variant of the shortest-odd-cycle argument; the branch extracts its local degree-sum statement. X4 retains the paper's ninth-point construction. Both completions are separate and use no upstream R(3,6) conclusion. The lower-bound witness is outside scope."
+review:
+  status: "self-assessed"
+  reviewers: ["none"]
+  notes: "The original project passed its Lean build and 231-declaration axiom audit at 2e2554d on 2026-12-15. The Palomar adapter is a separate candidate pending new build and Comparator verification. No external acceptance is claimed."
+alignment:
+  namespace: "R36Paper.Palomar"
+  statements:
+    - source: "M1: exactly three matched vertices"
+      lean: "R36Paper.Palomar.matched_card_three"
+      module: "Solution"
+      status: "adapted"
+    - source: "M2: independent transversal avoiding the red neighbours of a vertex"
+      lean: "R36Paper.Palomar.matching_transversal"
+      module: "Solution"
+      status: "adapted"
+    - source: "M2: remaining two cases force a contradiction"
+      lean: "R36Paper.Palomar.matching_finish"
+      module: "Solution"
+      status: "adapted"
+    - source: "X2: one four-vertex block accommodates at most four singleton targets"
+      lean: "R36Paper.Palomar.block_singleton_capacity"
+      module: "Solution"
+      status: "adapted"
+    - source: "X2: total capacity at most eight"
+      lean: "R36Paper.Palomar.joint_capacity"
+      module: "Solution"
+      status: "adapted"
+    - source: "X2: handshake and degree budgets give at most six red edges"
+      lean: "R36Paper.Palomar.remainder_edges_le_six"
+      module: "Solution"
+      status: "adapted"
+    - source: "X3: sparse seven-vertex structure (degree-one variant)"
+      lean: "R36Paper.Palomar.x_sparse_structure_of_degree_sum"
+      module: "Solution"
+      status: "adapted"
+    - source: "X4: nine-vertex auxiliary construction yields independent four"
+      lean: "R36Paper.Palomar.x_nine_lift"
+      module: "Solution"
+      status: "adapted"
+    - source: "M1–M2 completion: classical eighteen-point upper bound"
+      lean: "R36Paper.Palomar.upper_matching"
+      module: "Solution"
+      status: "adapted"
+    - source: "X1–X4 completion: same bound, independent route"
+      lean: "R36Paper.Palomar.upper_xline"
+      module: "Solution"
+      status: "adapted"
+acknowledgements: "Lean, Mathlib, Mayank Kejriwal, and the Palomar Registry."

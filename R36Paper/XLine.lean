@@ -1,4 +1,8 @@
-import R36Paper.Common
+module
+
+public import R36Paper.Common
+
+@[expose] public section
 
 open SimpleGraph Finset
 namespace R36Paper
@@ -536,16 +540,12 @@ set_option maxHeartbeats 2000000 in
 /-- A sparse triangle-free seven-vertex graph with independence number at
 most three has a disjoint edge and a two-regular triangle-free five-vertex
 block (hence a five-cycle). No enumeration is used. -/
-theorem x_sparse_structure (h : Good G) (x : XConfiguration G) :
-    Nonempty (XSparse G x.L) := by
+theorem x_sparse_structure_of_degree_sum (h : Good G) (L : Finset V)
+    (hL : L.card = 7)
+    (hNo4 : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3)
+    (hsum : (∑ s ∈ L, (blockLabel G L s).card) ≤ 12) :
+    Nonempty (XSparse G L) := by
   classical
-  let L := x.L
-  have hL : L.card = 7 := x.Lcard
-  have hNo4 : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3 := x.noFour
-  have hsum : (∑ s ∈ L, (blockLabel G L s).card) ≤ 12 := by
-    rw [x_handshake]
-    have hs : xEdgeCount G L ≤ 6 := x.sparse
-    omega
   -- No isolated vertex: its other six vertices contain an independent triple.
   have hpos : ∀ s ∈ L, 1 ≤ (blockLabel G L s).card := by
     intro s hs
@@ -680,6 +680,14 @@ theorem x_sparse_structure (h : Good G) (x : XConfiguration G) :
     exact hpH ((hm.trans hpMem.symm) ▸ hs)
   exact ⟨⟨p, q, H, hp, hq, hpqne, hpq, hHL, hH, hpH, hqH, hcover,
     hpBlack, hqBlack, hpDeg, hqDeg, hNo3, hRegular⟩⟩
+
+/-- X3 in the rooted configuration, by the local sparse-structure lemma. -/
+theorem x_sparse_structure (h : Good G) (x : XConfiguration G) :
+    Nonempty (XSparse G x.L) := by
+  apply x_sparse_structure_of_degree_sum h x.L x.Lcard x.noFour
+  rw [x_handshake]
+  have hs : xEdgeCount G x.L ≤ 6 := x.sparse
+  omega
 
 #print axioms x_sparse_structure
 

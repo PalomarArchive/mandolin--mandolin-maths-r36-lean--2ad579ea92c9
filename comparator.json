@@ -1,0 +1,25 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "R36Paper.Palomar.matched_card_three",
+    "R36Paper.Palomar.matching_transversal",
+    "R36Paper.Palomar.matching_finish",
+    "R36Paper.Palomar.block_singleton_capacity",
+    "R36Paper.Palomar.joint_capacity",
+    "R36Paper.Palomar.remainder_edges_le_six",
+    "R36Paper.Palomar.x_sparse_structure_of_degree_sum",
+    "R36Paper.Palomar.x_nine_lift",
+    "R36Paper.Palomar.upper_matching",
+    "R36Paper.Palomar.upper_xline"
+  ],
+  "definition_names": [
+    "R36Paper.Palomar.singletonCount",
+    "R36Paper.Palomar.blockLabel"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

@@ -1,3 +1,5 @@
+module
+
 /-
 Common prerequisites L1–L4, NOT the new completions.
 Adapted from Mayank Kejriwal, SmallRamsey/RamseyR36.lean, commit 8b95565298eb8dc503310ae7ba4ee92bc1373f85, MIT licence.
@@ -6,7 +8,9 @@ Importing RamseySearch (not RamseyR36) avoids importing the existing R(3,6) theo
 The five-regularity proof is the upstream equivalent reduction, not yet a line-by-line
 formalization of Paper I L2. See THIRD_PARTY_LICENSE.
 -/
-import SmallRamsey.RamseySearch
+public import SmallRamsey.RamseySearch
+
+@[expose] public section
 
 open SimpleGraph Finset
 namespace R36Paper
