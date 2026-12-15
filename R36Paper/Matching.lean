@@ -150,4 +150,88 @@ lemma matching_final_branch (h : Good G) (T : Finset V)
 #print axioms matching_transversal
 #print axioms six_from_triple
 #print axioms matching_final_branch
+
+/-- M1, graph-level cross-edge uniqueness. Applied with the roots reversed,
+this proves that all red edges between the two black four-cliques form a matching. -/
+lemma cross_at_most_one (h : Good G) (hV : Fintype.card V = 18)
+    {u v b c₁ c₂ : V} (huv : G.Adj u v)
+    (hb : b ∈ (G.neighborFinset v).erase u)
+    (hc₁ : c₁ ∈ (G.neighborFinset u).erase v)
+    (hc₂ : c₂ ∈ (G.neighborFinset u).erase v)
+    (he₁ : G.Adj b c₁) (he₂ : G.Adj b c₂) : c₁ = c₂ := by
+  classical
+  rw [mem_erase, mem_neighborFinset] at hb hc₁ hc₂
+  by_contra hne
+  have hblack : ¬ G.Adj u b := h.tri huv.symm hb.2
+  have hcodeg := (codeg h hV hb.1.symm hblack).2
+  have hS : ({v, c₁, c₂} : Finset V) ⊆ G.neighborFinset u ∩ G.neighborFinset b := by
+    intro x hx
+    simp only [mem_insert, mem_singleton] at hx
+    rw [mem_inter, mem_neighborFinset, mem_neighborFinset]
+    rcases hx with rfl | rfl | rfl
+    · exact ⟨huv, hb.2.symm⟩
+    · exact ⟨hc₁.2, he₁⟩
+    · exact ⟨hc₂.2, he₂⟩
+  have hv : v ∉ ({c₁, c₂} : Finset V) := by simp [Ne.symm hc₁.1, Ne.symm hc₂.1]
+  have hcard : ({v, c₁, c₂} : Finset V).card = 3 := by
+    rw [card_insert_of_notMem hv, card_pair_eq_two_iff.2 hne]
+  have hle := card_le_card hS
+  omega
+
+/-- M2, both branches combined: the normalised local configuration of Paper I
+is impossible. All geometric assumptions are stated explicitly; the next step
+is to derive them from the actual root edge and matching construction. -/
+lemma matching_finish (h : Good G) (c d : Fin 3 → V)
+    (hc : Function.Injective c) (hd : Function.Injective d)
+    (hcd : ∀ i j, c i ≠ d j)
+    (hcc : ∀ i j, ¬ G.Adj (c i) (c j))
+    (hdd : ∀ i j, ¬ G.Adj (d i) (d j))
+    (hcross : ∀ i j, i ≠ j → ¬ G.Adj (c i) (d j))
+    (hmatch : ∀ i, G.Adj (c i) (d i))
+    (a z v : V) (T : Finset V) (hT : T.card = 4)
+    (ha : a ∉ T) (hv : v ∉ T) (haz : a ≠ z) (hav : a ≠ v)
+    (hvz : G.Adj z v) (hazB : ¬ G.Adj a z) (havB : ¬ G.Adj a v)
+    (haT : ∀ w ∈ T, ¬ G.Adj a w)
+    (haC : ∀ i, a ≠ c i ∧ a ≠ d i ∧ ¬ G.Adj a (c i) ∧ ¬ G.Adj a (d i))
+    (hzC : ∀ i, z ≠ c i ∧ z ≠ d i ∧ ¬ G.Adj z (c i) ∧ ¬ G.Adj z (d i))
+    (hsep : ∀ w ∈ T, w ≠ z ∧ ∀ i, w ≠ c i ∧ w ≠ d i) : False := by
+  classical
+  by_cases hzT : ∀ w ∈ T, G.Adj z w
+  · exact matching_final_branch h T hT a v z ha hv hav hvz hzT haT havB
+  · push Not at hzT
+    obtain ⟨w, hw, hzwB⟩ := hzT
+    obtain ⟨S, hS, hI, hwS, hmem⟩ :=
+      matching_transversal h c d hc hd hcd hcc hdd hcross hmatch w
+    have haS : a ∉ S := by
+      intro hm
+      rcases hmem a hm with ⟨i, hi⟩ | ⟨i, hi⟩
+      · exact (haC i).1 hi
+      · exact (haC i).2.1 hi
+    have hzS : z ∉ S := by
+      intro hm
+      rcases hmem z hm with ⟨i, hi⟩ | ⟨i, hi⟩
+      · exact (hzC i).1 hi
+      · exact (hzC i).2.1 hi
+    have hwNot : w ∉ S := by
+      intro hm
+      rcases hmem w hm with ⟨i, hi⟩ | ⟨i, hi⟩
+      · exact ((hsep w hw).2 i).1 hi
+      · exact ((hsep w hw).2 i).2 hi
+    have haBlack : ∀ x ∈ S, ¬ G.Adj a x := by
+      intro x hx
+      rcases hmem x hx with ⟨i, hi⟩ | ⟨i, hi⟩
+      · rw [hi]; exact (haC i).2.2.1
+      · rw [hi]; exact (haC i).2.2.2
+    have hzBlack : ∀ x ∈ S, ¬ G.Adj z x := by
+      intro x hx
+      rcases hmem x hx with ⟨i, hi⟩ | ⟨i, hi⟩
+      · rw [hi]; exact (hzC i).2.2.1
+      · rw [hi]; exact (hzC i).2.2.2
+    have haw : a ≠ w := fun e => ha (by simpa [e] using hw)
+    exact six_from_triple h S hS hI a z w haS hzS hwNot haz haw (hsep w hw).1.symm
+      haBlack hzBlack hwS hazB (haT w hw) hzwB
+
+#print axioms cross_at_most_one
+#print axioms matching_finish
+
 end R36Paper
