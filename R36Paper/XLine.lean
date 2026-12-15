@@ -276,6 +276,7 @@ structure XConfiguration (G : SimpleGraph V) [DecidableRel G.Adj] where
   cap : ∑ s ∈ L, singletonCount (blockLabel G P s).card (blockLabel G T s).card ≤ 8
   sparse : xEdgeCount G L ≤ 6
 
+set_option maxHeartbeats 2000000 in
 /-- X1 and X2, starting with a codegree-one black edge and deriving the
 actual six-edge upper bound. No use of the matching route. -/
 theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
@@ -350,7 +351,12 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
     intro x
     by_cases hx : x ∈ K
     · have he : x = u ∨ x = z ∨ x = v ∨ x ∈ P ∨ x ∈ T := by simpa [K, mem_union] using hx
-      tauto
+      rcases he with h | h | h | h | h
+      · exact Or.inl h
+      · exact Or.inr (Or.inl h)
+      · exact Or.inr (Or.inr (Or.inl h))
+      · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+      · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h))))
     · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (mem_sdiff.2 ⟨mem_univ _, hx⟩)))))
   have huL : ∀ s ∈ L, ¬ G.Adj u s := by
     intro s hs he
