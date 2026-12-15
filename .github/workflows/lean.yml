@@ -1,0 +1,32 @@
+name: Lean verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lean-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject placeholder or axiom shortcuts in project source
+        run: |
+          if grep -nE '^[[:space:]]*(sorry|admit|axiom)[[:space:]]|:= *by *(sorry|admit)|\bnative_decide\b' R36Paper/*.lean; then
+            exit 1
+          fi
+      - uses: leanprover/lean-action@v1
+        with:
+          build: "true"
+          test: "false"
+          lint: "false"
+          use-mathlib-cache: "true"
+          axiom-audit: "true"
+          axiom-audit-root: R36Paper
