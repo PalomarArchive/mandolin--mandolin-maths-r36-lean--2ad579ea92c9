@@ -41,3 +41,7 @@ lake build
 Avoid updating the dependency lock when reproducing the archived result. The GitHub workflow rejects proof placeholders or added axioms in project source and runs an axiom audit of the namespace. To see the final axiom reports, run `lake env lean R36Paper/MatchingGraph.lean` and `lake env lean R36Paper/XLine.lean`.
 
 External platform verification (Palomar / Prove2Me) is a separate step; a successful GitHub Actions build does not imply acceptance by either platform.
+
+## License
+
+Original repository contributions: Apache-2.0 (see [LICENSE](LICENSE) and [NOTICE](NOTICE)). Adapted third-party code retains its MIT notice in [THIRD_PARTY_LICENSE](THIRD_PARTY_LICENSE). The manuscript and other upstream dependencies have their own stated licenses.

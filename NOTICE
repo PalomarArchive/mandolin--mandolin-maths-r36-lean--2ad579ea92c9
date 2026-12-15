@@ -1,0 +1,7 @@
+# Licensing and attribution
+
+Original contributions to this Lean project by Wang Mite are licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Portions of R36Paper/Common.lean are adapted from Mayank Kejriwal's small-ramsey-lean project at commit 8b95565298eb8dc503310ae7ba4ee92bc1373f85, and the upstream MIT copyright and permission notice are retained in THIRD_PARTY_LICENSE. Upstream dependencies retain their respective licenses.
+
+The paper itself and externally hosted materials remain subject to their own stated terms. No change to the manuscript's licence is implied by licensing this Lean repository.
