@@ -9,20 +9,20 @@ permissions:
 
 concurrency:
   group: lean-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Reject placeholder or axiom shortcuts in project source
         run: |
           if grep -nE '^[[:space:]]*(sorry|admit|axiom)[[:space:]]|:= *by *(sorry|admit)|\bnative_decide\b' R36Paper/*.lean; then
             exit 1
           fi
-      - uses: leanprover/lean-action@v1
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1
         with:
           build: "true"
           test: "false"
