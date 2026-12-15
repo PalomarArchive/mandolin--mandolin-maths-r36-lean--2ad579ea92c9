@@ -35,7 +35,7 @@ theorem no_good_matching (h : Good G) (hV : Fintype.card V = 18) (u : V) : False
   have hDI : ∀ x ∈ D, ∀ y ∈ D, ¬ G.Adj x y :=
     fun x hx y hy => h.tri (hDm x hx).2 (hDm y hy).2
   have hCD : Disjoint C D := by
-    rw [disjoint_left]
+    rw [Finset.disjoint_left]
     intro x hx hy
     exact h.tri huv (hCm x hx).2 (hDm x hy).2
   have hzD : z ∈ D := mem_erase.2 ⟨hzu, (mem_neighborFinset _ _ _).2 hzv.symm⟩
@@ -82,7 +82,7 @@ theorem no_good_matching (h : Good G) (hV : Fintype.card V = 18) (u : V) : False
     exact hne (hd (cross_at_most_one h hV huv.symm (hcIn i) (hdD i) (hdD j) (hmatch i) he))
   have hcd : ∀ i j, c i ≠ d j := by
     intro i j he
-    exact (disjoint_left.1 hCD) (hcIn i) (he.symm ▸ hdD j)
+    exact (Finset.disjoint_left.1 hCD) (hcIn i) (he.symm ▸ hdD j)
   let M := (univ : Finset (Fin 3)).image c
   have hM : M.card = 3 := by
     dsimp [M]
@@ -111,7 +111,7 @@ theorem no_good_matching (h : Good G) (hV : Fintype.card V = 18) (u : V) : False
   have hazB : ¬ G.Adj a z := haD z hzD
   have haz : a ≠ z := by
     intro he
-    exact (disjoint_left.1 hCD) haC (he.symm ▸ hzD)
+    exact (Finset.disjoint_left.1 hCD) haC (he.symm ▸ hzD)
   have havB : ¬ G.Adj a v := h.tri haU huv
   have hav : a ≠ v := (hCm a haC).1
   have huC : u ∉ C := fun hx => G.irrefl (hCm u hx).2
@@ -165,10 +165,10 @@ theorem no_good_matching (h : Good G) (hV : Fintype.card V = 18) (u : V) : False
   · intro i
     refine ⟨hac i, ?_, hCI a haC _ (hcIn i), haD _ (hdD i)⟩
     intro he
-    exact (disjoint_left.1 hCD) haC (he.symm ▸ hdD i)
+    exact (Finset.disjoint_left.1 hCD) haC (he.symm ▸ hdD i)
   · intro i
     refine ⟨?_, ?_, ?_, hDI z hzD _ (hdD i)⟩
-    · intro he; exact (disjoint_left.1 hCD) (hcIn i) (he ▸ hzD)
+    · intro he; exact (Finset.disjoint_left.1 hCD) (hcIn i) (he ▸ hzD)
     · intro he; exact hznotJ (he.symm ▸ hdJ i)
     · exact fun he => hzC _ (hcIn i) he.symm
   · intro w hw
