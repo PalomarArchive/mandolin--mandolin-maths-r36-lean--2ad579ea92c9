@@ -502,4 +502,437 @@ theorem exists_x_configuration (h : Good G) (hV : Fintype.card V = 18) (u : V) :
 #print axioms x_handshake
 #print axioms exists_x_configuration
 
+
+/-! ### X3: the seven-vertex sparse remainder
+
+The paper obtains the five-cycle using a shortest odd cycle. Here we prove the
+same structural conclusions via a degree-one vertex and the five-vertex
+triangle-free graph with independence number at most two. This is an
+analytic alternative proof of the local X3 lemma, not a classification search.
+The final lift uses only the displayed properties of the five-vertex block.
+-/
+
+structure XSparse (G : SimpleGraph V) [DecidableRel G.Adj] (L : Finset V) where
+  p : V
+  q : V
+  H : Finset V
+  pL : p ∈ L
+  qL : q ∈ L
+  pqne : p ≠ q
+  pq : G.Adj p q
+  Hsub : H ⊆ L
+  Hcard : H.card = 5
+  pHnot : p ∉ H
+  qHnot : q ∉ H
+  cover : insert p (insert q H) = L
+  pHblack : ∀ s ∈ H, ¬ G.Adj p s
+  qHblack : ∀ s ∈ H, ¬ G.Adj q s
+  pDeg : (blockLabel G L p).card = 1
+  qDeg : (blockLabel G L q).card = 1
+  HnoThree : ∀ I ⊆ H, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 2
+  HtwoRegular : ∀ s ∈ H, (blockLabel G H s).card = 2
+
+set_option maxHeartbeats 2000000 in
+/-- A sparse triangle-free seven-vertex graph with independence number at
+most three has a disjoint edge and a two-regular triangle-free five-vertex
+block (hence a five-cycle). No enumeration is used. -/
+theorem x_sparse_structure (h : Good G) (x : XConfiguration G) :
+    Nonempty (XSparse G x.L) := by
+  classical
+  let L := x.L
+  have hL : L.card = 7 := x.Lcard
+  have hNo4 : ∀ I ⊆ L, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 3 := x.noFour
+  have hsum : (∑ s ∈ L, (blockLabel G L s).card) ≤ 12 := by
+    rw [x_handshake]
+    have hs : xEdgeCount G L ≤ 6 := x.sparse
+    omega
+  -- No isolated vertex: its other six vertices contain an independent triple.
+  have hpos : ∀ s ∈ L, 1 ≤ (blockLabel G L s).card := by
+    intro s hs
+    by_contra hn
+    have hzero : blockLabel G L s = ∅ := card_eq_zero.1 (by omega)
+    let M := L.erase s
+    have hM : M.card = 6 := by dsimp [M]; rw [card_erase_of_mem hs, hL]
+    obtain ⟨I, hI, hIc, hII⟩ := exists_indep h ramseyProp_3_3_6 M (by omega)
+    have hsI : s ∉ I := fun hm => (mem_erase.1 (hI hm)).1 rfl
+    have hIL : I ⊆ L := fun a ha => mem_of_mem_erase (hI ha)
+    have hsB : ∀ a ∈ I, ¬ G.Adj s a := by
+      intro a ha he
+      have hm : a ∈ blockLabel G L s := mem_filter.2 ⟨hIL ha, he⟩
+      rw [hzero] at hm
+      exact notMem_empty a hm
+    have hsub : insert s I ⊆ L := by
+      intro a ha
+      rcases mem_insert.1 ha with rfl | ha
+      · exact hs
+      · exact hIL ha
+    have hc := hNo4 _ hsub (indep_insert hII hsB)
+    rw [card_insert_of_notMem hsI, hIc] at hc
+    omega
+  -- With seven vertices and total degree at most twelve, a leaf exists.
+  have hleaf : ∃ p ∈ L, (blockLabel G L p).card ≤ 1 := by
+    by_contra hn
+    have hmin : ∀ s ∈ L, 2 ≤ (blockLabel G L s).card := by
+      intro s hs
+      by_contra hlt
+      exact hn ⟨s, hs, by omega⟩
+    have hbig : 14 ≤ ∑ s ∈ L, (blockLabel G L s).card := by
+      calc
+        14 = ∑ _s ∈ L, (2 : ℕ) := by simp [hL]
+        _ ≤ _ := sum_le_sum hmin
+    omega
+  obtain ⟨p, hp, hpLo⟩ := hleaf
+  have hpDeg : (blockLabel G L p).card = 1 := by have := hpos p hp; omega
+  obtain ⟨q, hqeq⟩ := card_eq_one.1 hpDeg
+  have hqmem : q ∈ blockLabel G L p := by rw [hqeq]; simp
+  obtain ⟨hq, hpq⟩ := mem_filter.1 hqmem
+  have hpqne : p ≠ q := by intro e; subst q; exact G.irrefl hpq
+  have hqEp : q ∈ L.erase p := mem_erase.2 ⟨Ne.symm hpqne, hq⟩
+  let H := (L.erase p).erase q
+  have hH : H.card = 5 := by
+    dsimp [H]
+    rw [card_erase_of_mem hqEp, card_erase_of_mem hp, hL]
+  have hpH : p ∉ H := fun hm => (mem_erase.1 (mem_erase.1 hm).2).1 rfl
+  have hqH : q ∉ H := fun hm => (mem_erase.1 hm).1 rfl
+  have hHL : H ⊆ L := fun a ha => mem_of_mem_erase (mem_of_mem_erase ha)
+  have hcoverQ : insert q H = L.erase p := insert_erase hqEp
+  have hcover : insert p (insert q H) = L := by rw [hcoverQ, insert_erase hp]
+  have hpBlack : ∀ s ∈ H, ¬ G.Adj p s := by
+    intro s hs he
+    have hm : s ∈ blockLabel G L p := mem_filter.2 ⟨hHL hs, he⟩
+    rw [hqeq, mem_singleton] at hm
+    exact (mem_erase.1 hs).1 hm
+  have hNo3 : ∀ I ⊆ H, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 2 := by
+    intro I hIH hII
+    have hpI : p ∉ I := fun hm => hpH (hIH hm)
+    have hsub : insert p I ⊆ L := by
+      intro a ha
+      rcases mem_insert.1 ha with rfl | ha
+      · exact hp
+      · exact hHL (hIH ha)
+    have hc := hNo4 _ hsub (indep_insert hII (fun a ha => hpBlack a (hIH ha)))
+    rw [card_insert_of_notMem hpI] at hc
+    omega
+  -- Every vertex of the five-vertex block has two red neighbours:
+  -- at most two by triangle-freeness, at least two since three black
+  -- neighbours would contain an independent pair.
+  have hRegular : ∀ s ∈ H, (blockLabel G H s).card = 2 := by
+    intro s hs
+    have hhi : (blockLabel G H s).card ≤ 2 :=
+      hNo3 _ (filter_subset _ _) (fun a ha b hb =>
+        h.tri (mem_filter.1 ha).2 (mem_filter.1 hb).2)
+    by_contra hlo
+    let N := (H.erase s).filter (fun t => ¬ G.Adj s t)
+    have heq : (H.erase s).filter (fun t => G.Adj s t) = blockLabel G H s := by
+      ext t
+      simp only [blockLabel, mem_filter, mem_erase]
+      constructor
+      · intro ht
+        exact ⟨ht.1.2, ht.2⟩
+      · intro ht
+        refine ⟨⟨?_, ht.1⟩, ht.2⟩
+        intro e
+        subst t
+        exact G.irrefl ht.2
+    have hsplit := card_filter_add_card_filter_not (s := H.erase s) (fun t => G.Adj s t)
+    rw [heq, card_erase_of_mem hs, hH] at hsplit
+    change (blockLabel G H s).card + N.card = 5 - 1 at hsplit
+    have hN : 3 ≤ N.card := by omega
+    obtain ⟨I, hIN, hIc, hII⟩ := exists_indep h (ramseyProp_two 3).symm N hN
+    have hsI : s ∉ I := fun hm => (mem_erase.1 (mem_filter.1 (hIN hm)).1).1 rfl
+    have hsub : insert s I ⊆ H := by
+      intro a ha
+      rcases mem_insert.1 ha with rfl | ha
+      · exact hs
+      · exact mem_of_mem_erase (mem_filter.1 (hIN ha)).1
+    have hsB : ∀ a ∈ I, ¬ G.Adj s a := fun a ha => (mem_filter.1 (hIN ha)).2
+    have hc := hNo3 _ hsub (indep_insert hII hsB)
+    rw [card_insert_of_notMem hsI, hIc] at hc
+    omega
+  have hHlower : 10 ≤ ∑ s ∈ H, (blockLabel G L s).card := by
+    calc
+      10 = ∑ _s ∈ H, (2 : ℕ) := by simp [hH]
+      _ ≤ _ := sum_le_sum (fun s hs => by
+        have hle : (blockLabel G H s).card ≤ (blockLabel G L s).card := by
+          apply card_le_card
+          intro a ha
+          exact mem_filter.2 ⟨hHL (mem_filter.1 ha).1, (mem_filter.1 ha).2⟩
+        rw [hRegular s hs] at hle
+        exact hle)
+  have hpnot : p ∉ insert q H := by simp [hpqne, hpH]
+  have hparts : (∑ s ∈ L, (blockLabel G L s).card) =
+      (blockLabel G L p).card + (blockLabel G L q).card +
+        ∑ s ∈ H, (blockLabel G L s).card := by
+    calc
+      _ = ∑ s ∈ insert p (insert q H), (blockLabel G L s).card := by rw [hcover]
+      _ = _ := by rw [sum_insert hpnot, sum_insert hqH]; omega
+  have hqDeg : (blockLabel G L q).card = 1 := by
+    rw [hparts, hpDeg] at hsum
+    have hqpos := hpos q hq
+    omega
+  obtain ⟨a, haeq⟩ := card_eq_one.1 hqDeg
+  have hpMem : p ∈ blockLabel G L q := mem_filter.2 ⟨hp, hpq.symm⟩
+  rw [haeq, mem_singleton] at hpMem
+  have hqBlack : ∀ s ∈ H, ¬ G.Adj q s := by
+    intro s hs he
+    have hm : s ∈ blockLabel G L q := mem_filter.2 ⟨hHL hs, he⟩
+    rw [haeq, mem_singleton] at hm
+    exact hpH ((hm.trans hpMem.symm) ▸ hs)
+  exact ⟨⟨p, q, H, hp, hq, hpqne, hpq, hHL, hH, hpH, hqH, hcover,
+    hpBlack, hqBlack, hpDeg, hqDeg, hNo3, hRegular⟩⟩
+
+#print axioms x_sparse_structure
+
+/-! ### X4: the nine-vertex lift and end-to-end X-line theorem -/
+
+set_option maxHeartbeats 1200000 in
+/-- On the eight vertices B ∪ H, add an auxiliary point red to the three
+independent vertices of B and black to the five vertices of H. The Ramsey
+bound R(3,4) ≤ 9 gives an independent four-set not using the auxiliary
+point, because H itself has no independent triple. -/
+lemma x_nine_lift (h : Good G) (B H : Finset V) (d : V)
+    (hB : B.card = 3) (hH : H.card = 5) (hBH : Disjoint B H)
+    (hBI : ∀ a ∈ B, ∀ b ∈ B, ¬ G.Adj a b)
+    (hHNo3 : ∀ I ⊆ H, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 2) :
+    ∃ I ⊆ B ∪ H, I.card = 4 ∧ ∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b := by
+  classical
+  let S := B ∪ H
+  have hS : S.card = 8 := by
+    dsimp [S]
+    rw [card_union_of_disjoint hBH, hB, hH]
+  let A := {a // a ∈ S}
+  let rel : Option A → Option A → Prop := fun a b =>
+    match a, b with
+    | none, none => False
+    | none, some b => b.val ∈ B
+    | some a, none => a.val ∈ B
+    | some a, some b => G.Adj a.val b.val
+  have hsymm : ∀ a b, rel a b → rel b a := by
+    intro a b hab
+    cases a with
+    | none => cases b <;> exact hab
+    | some a =>
+      cases b with
+      | none => exact hab
+      | some b =>
+        change G.Adj a.val b.val at hab
+        exact hab.symm
+  have hirrefl : ∀ a, ¬ rel a a := by
+    intro a ha
+    cases a with
+    | none => exact ha
+    | some a =>
+      change G.Adj a.val a.val at ha
+      exact G.irrefl ha
+  let F : SimpleGraph (Option A) := ⟨rel, ⟨hsymm⟩, ⟨hirrefl⟩⟩
+  have htri : ∀ a b c, F.Adj a b → F.Adj a c → ¬ F.Adj b c := by
+    intro a b c hab hac hbc
+    cases a <;> cases b <;> cases c <;> simp only [F, rel] at hab hac hbc
+    · exact hBI _ hab _ hac hbc
+    · exact hBI _ hab _ hbc hac
+    · exact hBI _ hac _ hbc hab
+    · exact h.tri hab hac hbc
+  have hA : Fintype.card A = 8 := by
+    dsimp [A]
+    rw [Fintype.card_coe, hS]
+  have hCard : 9 ≤ Fintype.card (Option A) := by rw [Fintype.card_option, hA] <;> omega
+  rcases ramseyProp_3_4_9.of_card hCard F with h1 | h1
+  · exfalso
+    rw [exists_triangle_iff] at h1
+    obtain ⟨a, b, c, hab, hac, hbc⟩ := h1
+    exact htri a b c hab hac hbc
+  · unfold CliqueFree at h1
+    push Not at h1
+    obtain ⟨J, hJ⟩ := h1
+    have hJc : J.card = 4 := hJ.card_eq
+    have hJI : ∀ a ∈ J, ∀ b ∈ J, ¬ F.Adj a b := by
+      intro a ha b hb hab
+      by_cases e : a = b
+      · rw [e] at hab
+        exact F.irrefl hab
+      · have hc := hJ.isClique (mem_coe.2 ha) (mem_coe.2 hb) e
+        rw [compl_adj] at hc
+        exact hc.2 hab
+    let f : Option A → V := fun a =>
+      match a with
+      | none => d
+      | some x => x.val
+    have hProject : ∀ K : Finset (Option A), none ∉ K →
+        (∀ a ∈ K, ∀ b ∈ K, ¬ F.Adj a b) →
+        (K.image f).card = K.card ∧ K.image f ⊆ S ∧
+          (∀ a ∈ K.image f, ∀ b ∈ K.image f, ¬ G.Adj a b) := by
+      intro K hn hKI
+      have hinj : Set.InjOn f (↑K : Set (Option A)) := by
+        intro a ha b hb he
+        cases a with
+        | none => exact (hn (mem_coe.1 ha)).elim
+        | some a =>
+          cases b with
+          | none => exact (hn (mem_coe.1 hb)).elim
+          | some b =>
+            have e : a.val = b.val := he
+            exact congrArg some (Subtype.ext e)
+      refine ⟨card_image_of_injOn hinj, ?_, ?_⟩
+      · intro a ha
+        obtain ⟨o, ho, rfl⟩ := mem_image.1 ha
+        cases o with
+        | none => exact (hn ho).elim
+        | some a => exact a.property
+      · intro a ha b hb
+        obtain ⟨a', ha', rfl⟩ := mem_image.1 ha
+        obtain ⟨b', hb', rfl⟩ := mem_image.1 hb
+        cases a' with
+        | none => exact (hn ha').elim
+        | some a' =>
+          cases b' with
+          | none => exact (hn hb').elim
+          | some b' => exact hKI _ ha' _ hb'
+    have hnone : none ∉ J := by
+      intro hn
+      let K := J.erase none
+      have hK : K.card = 3 := by dsimp [K]; rw [card_erase_of_mem hn, hJc]
+      have hKn : none ∉ K := by simp [K]
+      have hKI : ∀ a ∈ K, ∀ b ∈ K, ¬ F.Adj a b :=
+        fun a ha b hb => hJI a (mem_of_mem_erase ha) b (mem_of_mem_erase hb)
+      obtain ⟨hkc, _, hki⟩ := hProject K hKn hKI
+      have hKH : K.image f ⊆ H := by
+        intro a ha
+        obtain ⟨o, ho, rfl⟩ := mem_image.1 ha
+        cases o with
+        | none => exact (hKn ho).elim
+        | some a =>
+          have haB : a.val ∉ B := hJI none hn (some a) (mem_of_mem_erase ho)
+          rcases mem_union.1 a.property with ha | ha
+          · exact (haB ha).elim
+          · exact ha
+      have hbad := hHNo3 _ hKH hki
+      omega
+    obtain ⟨hc, hs, hi⟩ := hProject J hnone hJI
+    exact ⟨J.image f, hs, hc.trans hJc, hi⟩
+
+set_option maxHeartbeats 1000000 in
+/-- Use the block containing the singleton attachment of the remainder
+endpoint, then lift the resulting independent four-set with that endpoint
+and the opposite root in the original graph. -/
+lemma x_finish_block (h : Good G) (B H : Finset V) (s z : V)
+    (hB : B.card = 4) (hH : H.card = 5) (hBH : Disjoint B H)
+    (hBI : ∀ a ∈ B, ∀ b ∈ B, ¬ G.Adj a b)
+    (hHNo3 : ∀ I ⊆ H, (∀ a ∈ I, ∀ b ∈ I, ¬ G.Adj a b) → I.card ≤ 2)
+    (hsB : s ∉ B) (hsH : s ∉ H) (hzB : z ∉ B) (hzH : z ∉ H)
+    (hsz : s ≠ z) (hszB : ¬ G.Adj s z)
+    (hsHblack : ∀ b ∈ H, ¬ G.Adj s b)
+    (hzBblack : ∀ b ∈ B, ¬ G.Adj z b)
+    (hzHblack : ∀ b ∈ H, ¬ G.Adj z b)
+    (hSingle : (blockLabel G B s).card = 1) : False := by
+  classical
+  obtain ⟨a, ha⟩ := card_eq_one.1 hSingle
+  have ham : a ∈ blockLabel G B s := by rw [ha]; simp
+  have haB : a ∈ B := (mem_filter.1 ham).1
+  let C := B.erase a
+  have hC : C.card = 3 := by dsimp [C]; rw [card_erase_of_mem haB, hB]
+  have hCB : C ⊆ B := erase_subset _ _
+  have hCH : Disjoint C H := by
+    rw [Finset.disjoint_left]
+    intro b hb hh
+    exact (Finset.disjoint_left.1 hBH) (hCB hb) hh
+  have hCI : ∀ b ∈ C, ∀ c ∈ C, ¬ G.Adj b c :=
+    fun b hb c hc => hBI b (hCB hb) c (hCB hc)
+  have hsC : ∀ b ∈ C, ¬ G.Adj s b := by
+    intro b hb he
+    have hm : b ∈ blockLabel G B s := mem_filter.2 ⟨hCB hb, he⟩
+    rw [ha, mem_singleton] at hm
+    exact (mem_erase.1 hb).1 hm
+  obtain ⟨I, hIS, hIc, hII⟩ := x_nine_lift h C H s hC hH hCH hCI hHNo3
+  have hsI : s ∉ I := by
+    intro hm
+    rcases mem_union.1 (hIS hm) with hm | hm
+    · exact hsB (hCB hm)
+    · exact hsH hm
+  have hzI : z ∉ I := by
+    intro hm
+    rcases mem_union.1 (hIS hm) with hm | hm
+    · exact hzB (hCB hm)
+    · exact hzH hm
+  have hsIB : ∀ b ∈ I, ¬ G.Adj s b := by
+    intro b hb
+    rcases mem_union.1 (hIS hb) with hb | hb
+    · exact hsC b hb
+    · exact hsHblack b hb
+  have hzIB : ∀ b ∈ I, ¬ G.Adj z b := by
+    intro b hb
+    rcases mem_union.1 (hIS hb) with hb | hb
+    · exact hzBblack b (hCB hb)
+    · exact hzHblack b hb
+  exact lift_finish h I hIc hII s z hsI hzI hsz hszB hsIB hzIB
+
+set_option maxHeartbeats 1000000 in
+/-- If the common neighbour meets either endpoint, its two block labels
+have cardinalities one and two. Apply the nine-point lift to the singleton
+side with the opposite root. -/
+lemma x_finish_endpoint (h : Good G) (x : XConfiguration G) (y : XSparse G x.L)
+    (s : V) (hsL : s ∈ x.L) (hsH : s ∉ y.H)
+    (hsHblack : ∀ a ∈ y.H, ¬ G.Adj s a)
+    (hsDeg : (blockLabel G x.L s).card = 1) (hvs : G.Adj x.v s) : False := by
+  classical
+  have hp := x.pPos s hsL
+  have ht := x.tPos s hsL
+  have hb := x.budget s hsL
+  rw [hsDeg, if_pos hvs.symm] at hb
+  have hone : (blockLabel G x.P s).card = 1 ∨ (blockLabel G x.T s).card = 1 := by omega
+  rcases hone with hP | hT
+  · have hPH : Disjoint x.P y.H := by
+      rw [Finset.disjoint_left]
+      intro a ha hh
+      exact (Finset.disjoint_left.1 x.LP) (y.Hsub hh) ha
+    exact x_finish_block h x.P y.H s x.z x.Pcard y.Hcard hPH x.Pind y.HnoThree
+      ((Finset.disjoint_left.1 x.LP) hsL) hsH x.zPnot (fun hm => x.zLnot (y.Hsub hm))
+      (fun he => x.zLnot (he ▸ hsL)) (fun he => x.zL s hsL he.symm)
+      hsHblack x.zP (fun a ha => x.zL a (y.Hsub ha)) hP
+  · have hTH : Disjoint x.T y.H := by
+      rw [Finset.disjoint_left]
+      intro a ha hh
+      exact (Finset.disjoint_left.1 x.LT) (y.Hsub hh) ha
+    exact x_finish_block h x.T y.H s x.u x.Tcard y.Hcard hTH x.Tind y.HnoThree
+      ((Finset.disjoint_left.1 x.LT) hsL) hsH x.uTnot (fun hm => x.uLnot (y.Hsub hm))
+      (fun he => x.uLnot (he ▸ hsL)) (fun he => x.uL s hsL he.symm)
+      hsHblack x.uT (fun a ha => x.uL a (y.Hsub ha)) hT
+
+set_option maxHeartbeats 1000000 in
+/-- Entire X-line proof, independent of the red-edge matching completion. -/
+theorem no_good_xline (h : Good G) (hV : Fintype.card V = 18) (u : V) : False := by
+  classical
+  obtain ⟨x⟩ := exists_x_configuration h hV u
+  obtain ⟨y⟩ := x_sparse_structure h x
+  have hvOne : G.Adj x.v y.p ∨ G.Adj x.v y.q := by
+    by_contra hn
+    push Not at hn
+    let J := blockLabel G x.L x.v
+    have hJ : J.card = 3 := x.vThree
+    have hJH : J ⊆ y.H := by
+      intro a ha
+      obtain ⟨haL, hva⟩ := mem_filter.1 ha
+      rw [← y.cover] at haL
+      rcases mem_insert.1 haL with rfl | haL
+      · exact (hn.1 hva).elim
+      rcases mem_insert.1 haL with rfl | haH
+      · exact (hn.2 hva).elim
+      · exact haH
+    have hJI : ∀ a ∈ J, ∀ b ∈ J, ¬ G.Adj a b :=
+      fun a ha b hb => h.tri (mem_filter.1 ha).2 (mem_filter.1 hb).2
+    have hbad := y.HnoThree J hJH hJI
+    omega
+  rcases hvOne with hvp | hvq
+  · exact x_finish_endpoint h x y y.p y.pL y.pHnot y.pHblack y.pDeg hvp
+  · exact x_finish_endpoint h x y y.q y.qL y.qHnot y.qHblack y.qDeg hvq
+
+theorem upper_xline : RamseyProp 3 6 18 := by
+  intro G
+  classical
+  by_contra h
+  have hg : Good G := good_of_not h
+  exact no_good_xline hg (by simp) (0 : Fin 18)
+
+#print axioms x_nine_lift
+#print axioms upper_xline
+
 end R36Paper
