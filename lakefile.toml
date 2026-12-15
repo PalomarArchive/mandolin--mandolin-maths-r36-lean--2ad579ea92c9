@@ -1,0 +1,11 @@
+name = "r36-paper"
+version = "0.1.0"
+defaultTargets = ["R36Paper"]
+
+[[lean_lib]]
+name = "R36Paper"
+
+[[require]]
+name = "small-ramsey-lean"
+git = "https://github.com/mayankkejriwal/small-ramsey-lean.git"
+rev = "8b95565298eb8dc503310ae7ba4ee92bc1373f85"
